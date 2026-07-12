@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "fjsp-research-workbench",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["PROJECT/창의적종합설계/app.py"],
+      "port": 5000
+    },
+    {
+      "name": "yongin-drt-demo",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5173", "--directory", "PROJECT/용인시DRT우선순위/demo"],
+      "port": 5173
+    }
+  ]
+}

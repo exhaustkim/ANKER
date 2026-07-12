@@ -1,0 +1,464 @@
+<meta charset="utf-8">
+<title>AI 거점형 합승매칭 — 이용자 화면 목업</title>
+<style>
+  :root{
+    --ink:#182521;
+    --paper:#e7e9e2;
+    --paper-raised:#f3f4ee;
+    --line: rgba(24,37,33,0.16);
+    --line-strong: rgba(24,37,33,0.28);
+    --accent:#b5772a;
+    --accent-ink:#5c3d10;
+    --route:#3b6e63;
+    --route-soft: rgba(59,110,99,0.14);
+    --legacy:#5b6a76;
+    --legacy-soft: rgba(91,106,118,0.14);
+    --critical:#a83f28;
+    --critical-soft: rgba(168,63,40,0.12);
+    --text-dim: rgba(24,37,33,0.60);
+    --phone-body:#1c2925;
+    --font-display: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', 'D2Coding', Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#e7e5d8; --paper:#111815; --paper-raised:#17211d;
+      --line: rgba(231,229,216,0.14); --line-strong: rgba(231,229,216,0.26);
+      --accent:#d99a45; --accent-ink:#2c1c08; --route:#559d8b; --route-soft: rgba(85,157,139,0.18);
+      --legacy:#8695a1; --legacy-soft: rgba(134,149,161,0.16); --critical:#dd6a4f; --critical-soft: rgba(221,106,79,0.16);
+      --text-dim: rgba(231,229,216,0.62); --phone-body:#0d1512;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#e7e5d8; --paper:#111815; --paper-raised:#17211d;
+    --line: rgba(231,229,216,0.14); --line-strong: rgba(231,229,216,0.26);
+    --accent:#d99a45; --accent-ink:#2c1c08; --route:#559d8b; --route-soft: rgba(85,157,139,0.18);
+    --legacy:#8695a1; --legacy-soft: rgba(134,149,161,0.16); --critical:#dd6a4f; --critical-soft: rgba(221,106,79,0.16);
+    --text-dim: rgba(231,229,216,0.62); --phone-body:#0d1512;
+  }
+  :root[data-theme="light"]{
+    --ink:#182521; --paper:#e7e9e2; --paper-raised:#f3f4ee;
+    --line: rgba(24,37,33,0.16); --line-strong: rgba(24,37,33,0.28);
+    --accent:#b5772a; --accent-ink:#5c3d10; --route:#3b6e63; --route-soft: rgba(59,110,99,0.14);
+    --legacy:#5b6a76; --legacy-soft: rgba(91,106,118,0.14); --critical:#a83f28; --critical-soft: rgba(168,63,40,0.12);
+    --text-dim: rgba(24,37,33,0.60); --phone-body:#1c2925;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; }
+  .page{
+    font-family: var(--font-display); color: var(--ink); background: var(--paper);
+    padding: 28px 20px 48px; display:flex; flex-direction:column; align-items:center; gap:22px;
+  }
+  .head{ max-width:640px; text-align:center; }
+  .eyebrow{ font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--text-dim); font-weight:600; }
+  h1{ font-size:clamp(21px,3.6vw,27px); margin:4px 0 2px; font-weight:800; letter-spacing:-0.01em; text-wrap:balance; }
+  .sub{ color:var(--text-dim); font-size:14px; margin:0; }
+
+  .persona-tabs{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .p-tab{
+    font-family:inherit; font-size:13px; font-weight:600; cursor:pointer;
+    border:1px solid var(--line-strong); background:var(--paper-raised); color:var(--ink);
+    padding:7px 13px; border-radius:999px;
+  }
+  .p-tab.active{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .p-tab:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .stage{ display:flex; align-items:center; gap:18px; }
+  .nav-btn{
+    width:38px; height:38px; border-radius:50%; border:1px solid var(--line-strong); background:var(--paper-raised);
+    color:var(--ink); cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center;
+  }
+  .nav-btn:disabled{ opacity:0.35; cursor:default; }
+  .nav-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .phone{
+    width:320px; height:660px; background:var(--phone-body); border-radius:38px; padding:12px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.45), 0 0 0 1px var(--line-strong);
+    position:relative; flex:none;
+  }
+  .screen{
+    width:100%; height:100%; background:var(--paper-raised); border-radius:26px; overflow:hidden;
+    display:flex; flex-direction:column; position:relative;
+  }
+  .statusbar{
+    display:flex; justify-content:space-between; align-items:center; padding:10px 20px 2px;
+    font-family:var(--font-mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--ink);
+  }
+  .notch{
+    position:absolute; top:8px; left:50%; transform:translateX(-50%); width:90px; height:22px;
+    background:var(--phone-body); border-radius:14px; z-index:5;
+  }
+  .home-indicator{
+    position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:110px; height:4px;
+    background: var(--line-strong); border-radius:3px;
+  }
+
+  .screen-body{ flex:1; display:flex; flex-direction:column; padding:14px 18px 18px; gap:12px; overflow:hidden; }
+  .origin-line{ font-size:11.5px; color:var(--text-dim); display:flex; align-items:center; gap:6px; }
+  .origin-line .pin{ width:6px; height:6px; border-radius:50%; background:var(--route); }
+  .call-title{ font-size:19px; font-weight:800; margin:2px 0 4px; text-wrap:balance; }
+
+  .dest-grid{ display:flex; flex-direction:column; gap:8px; }
+  .dest-card{
+    display:flex; align-items:center; gap:11px; padding:11px 12px; border-radius:13px;
+    border:1px solid var(--line); background:var(--paper); cursor:pointer; text-align:left;
+    font-family:inherit; width:100%;
+  }
+  .dest-card.selected{ border-color:var(--accent); background:var(--route-soft); }
+  .dest-icon{ width:34px; height:34px; border-radius:10px; flex:none; display:flex; align-items:center; justify-content:center; }
+  .dest-name{ font-size:13.5px; font-weight:700; }
+  .dest-meta{ font-size:11px; color:var(--text-dim); margin-top:1px; }
+
+  .spacer{ flex:1; }
+  .cta{
+    font-family:inherit; font-weight:700; font-size:14.5px; cursor:pointer; border:none; border-radius:14px;
+    padding:14px; background:var(--ink); color:var(--paper); width:100%;
+  }
+  .cta:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .cta.secondary{ background:transparent; border:1px solid var(--line-strong); color:var(--ink); }
+
+  .match-wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
+  .ring-wrap{ position:relative; width:168px; height:168px; }
+  .ring-wrap svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .ring-track{ fill:none; stroke:var(--line); stroke-width:8; }
+  .ring-progress{ fill:none; stroke:var(--route); stroke-width:8; stroke-linecap:round; }
+  .ring-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .ring-time{ font-family:var(--font-mono); font-variant-numeric:tabular-nums; font-size:28px; font-weight:700; }
+  .ring-label{ font-size:11px; color:var(--text-dim); margin-top:2px; }
+  .match-text{ font-size:14px; font-weight:600; text-align:center; text-wrap:balance; }
+  .avatars{ display:flex; align-items:center; }
+  .avatar{
+    width:34px; height:34px; border-radius:50%; border:2px solid var(--paper-raised); display:flex; align-items:center;
+    justify-content:center; font-family:var(--font-mono); font-weight:700; font-size:12px; color:var(--paper);
+    margin-left:-10px; opacity:0; transform:scale(0.6); transition: opacity .4s, transform .4s;
+  }
+  .avatar:first-child{ margin-left:0; }
+  .avatar.shown{ opacity:1; transform:scale(1); }
+
+  .car-card{
+    display:flex; gap:12px; align-items:center; padding:12px; border-radius:14px; background:var(--paper); border:1px solid var(--line);
+  }
+  .car-badge{
+    width:44px; height:44px; border-radius:12px; background:var(--route-soft); color:var(--route);
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-family:var(--font-mono); font-size:13px; flex:none;
+  }
+  .car-eta{ font-size:20px; font-weight:800; font-family:var(--font-mono); }
+  .car-sub{ font-size:11.5px; color:var(--text-dim); }
+  .chip{
+    display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px;
+    background:var(--route-soft); color:var(--route); width:fit-content;
+  }
+  .chip.solo{ background:var(--legacy-soft); color:var(--legacy); }
+
+  .route-line{ display:flex; align-items:center; gap:8px; padding:10px 4px; }
+  .route-dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+  .route-track{ flex:1; height:2px; background:var(--line-strong); position:relative; }
+  .route-track::after{ content:''; position:absolute; left:0; top:-3px; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+
+  .savings-banner{
+    border-radius:14px; padding:12px 13px; background:var(--critical-soft); border:1px solid var(--critical);
+    display:flex; flex-direction:column; gap:3px;
+  }
+  .savings-banner .k{ font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--critical); font-weight:700; }
+  .savings-banner .v{ font-size:14px; font-weight:700; }
+  .savings-banner .v .num{ font-family:var(--font-mono); }
+
+  .receipt{ background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:13px; display:flex; flex-direction:column; gap:8px; }
+  .receipt-row{ display:flex; justify-content:space-between; font-size:12.5px; }
+  .receipt-row .k{ color:var(--text-dim); }
+  .receipt-row .v{ font-family:var(--font-mono); font-weight:700; font-variant-numeric:tabular-nums; }
+  .receipt-divider{ height:1px; background:var(--line); margin:2px 0; }
+  .stars{ display:flex; gap:4px; justify-content:center; }
+  .star{ width:20px; height:20px; color: var(--accent); }
+  .arrive-title{ font-size:19px; font-weight:800; text-align:center; }
+
+  .dots{ display:flex; gap:6px; justify-content:center; }
+  .dot{ width:6px; height:6px; border-radius:50%; background:var(--line-strong); }
+  .dot.active{ background:var(--accent); width:16px; border-radius:3px; }
+
+  .footer-note{ max-width:520px; font-size:11.5px; color:var(--text-dim); text-align:center; line-height:1.6; }
+  .footer-note a{ color: var(--route); }
+
+  @media (max-width:420px){
+    .stage{ gap:8px; }
+    .phone{ width:280px; height:580px; }
+  }
+</style>
+
+<div class="page">
+  <div class="head">
+    <div class="eyebrow">경진대회 시연 목업 · 이용자(승객) 화면</div>
+    <h1>내가 직접 호출한다면</h1>
+    <p class="sub">거점형 합승매칭을 이용자 관점에서 재현한 UX 컨셉입니다. 정량 검증은 별도 가상 호출 콘솔을 참고하세요.</p>
+  </div>
+
+  <div class="persona-tabs" id="personaTabs"></div>
+
+  <div class="stage">
+    <button class="nav-btn" id="prevBtn" aria-label="이전 화면">‹</button>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen" id="screen"></div>
+      <div class="home-indicator"></div>
+    </div>
+    <button class="nav-btn" id="nextBtn" aria-label="다음 화면">›</button>
+  </div>
+
+  <div class="dots" id="dots"></div>
+  <button class="cta secondary" id="autoBtn" style="width:220px">자동 재생</button>
+
+  <p class="footer-note">
+    화면 속 절감 수치는 <code>drt_matching_sim.py</code> 실측 결과를 인용했습니다. 알고리즘 상세 동작은
+    <a href="../demo/interactive_demo.html">가상 호출 콘솔 데모</a>를 참고하세요. 저상차량 배정(양지읍 화면)은 아직
+    실제 알고리즘에 반영되지 않은 UX 컨셉입니다.
+  </p>
+</div>
+
+<script>
+const PERSONAS = {
+  "백암면": {
+    label: "정기진 (78) · 통원형",
+    origin: "백암면행정복지센터",
+    dests: [
+      {name:"명주병원", meta:"응급실 · 34km", type:"critical", selected:true},
+      {name:"백암면행정복지센터/보건지소", meta:"도보 5분", type:"legacy"},
+      {name:"백암4리경로당", meta:"차량 3분", type:"accent"},
+    ],
+    windowMin:5, windowLabel:"병원행 · 5분 매칭",
+    companion: true, companionInitial:"미",
+    vehicleNo:"용인DRT 07", eta:18,
+    real:{baseWait:51.6, matchWait:17.7},
+    trip:{waitMin:6, rideMin:24, detour:1.15, pooled:true, calledAt:"09:12"},
+  },
+  "원삼면": {
+    label: "이말순 (71) · 커뮤니티형",
+    origin: "원삼면행정복지센터",
+    dests: [
+      {name:"독성2리 경로당", meta:"차량 4분", type:"accent", selected:true},
+      {name:"용인농촌테마파크", meta:"차량 9분", type:"route"},
+      {name:"원삼면행정복지센터/보건지소", meta:"도보 3분", type:"legacy"},
+    ],
+    windowMin:10, windowLabel:"경로당행 · 10분 매칭",
+    companion: false,
+    vehicleNo:"용인DRT 03", eta:9,
+    real:{baseWait:5.1, matchWait:2.2},
+    trip:{waitMin:2, rideMin:12, detour:1.0, pooled:false, calledAt:"10:40"},
+  },
+  "양지읍": {
+    label: "박도현 (45) · 이동약자형",
+    origin: "양지읍행정복지센터 인근",
+    dests: [
+      {name:"양지읍행정복지센터", meta:"민원 · 저상차량 필요", type:"legacy", selected:true},
+      {name:"양지파인리조트", meta:"차량 7분", type:"route"},
+    ],
+    windowMin:15, windowLabel:"행정복지센터행 · 15분 매칭",
+    companion: true, companionInitial:"영",
+    vehicleNo:"용인DRT 11", eta:14,
+    real:{baseWait:4.1, matchWait:0.9},
+    trip:{waitMin:1, rideMin:11, detour:1.08, pooled:true, calledAt:"13:20"},
+    lowFloor: true,
+  },
+};
+
+const TYPE_COLOR = { critical:"var(--critical)", legacy:"var(--legacy)", accent:"var(--accent)", route:"var(--route)" };
+
+let state = { persona:"백암면", step:0, autoTimer:null, ringTimer:null };
+const STEPS = ["call","matching","matched","arrived"];
+
+function buildPersonaTabs(){
+  const el = document.getElementById('personaTabs');
+  el.innerHTML='';
+  Object.keys(PERSONAS).forEach(name=>{
+    const b = document.createElement('button');
+    b.className='p-tab'; b.type='button'; b.textContent=name; b.dataset.p=name;
+    b.addEventListener('click', ()=>{ state.persona=name; state.step=0; render(); });
+    el.appendChild(b);
+  });
+}
+
+function buildDots(){
+  const el = document.getElementById('dots');
+  el.innerHTML='';
+  STEPS.forEach((_,i)=>{
+    const d = document.createElement('div'); d.className='dot'; el.appendChild(d);
+  });
+}
+
+function iconSvg(){
+  return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6"/><path d="M8 5v3l2 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+}
+function pinSvg(){
+  return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 1.5c-2.5 0-4.5 2-4.5 4.5C3.5 9.5 8 14.5 8 14.5s4.5-5 4.5-8.5C12.5 3.5 10.5 1.5 8 1.5z" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="6" r="1.6" fill="currentColor"/></svg>';
+}
+function starSvg(){
+  return '<svg class="star" viewBox="0 0 20 20" fill="currentColor"><path d="M10 1.5l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.2-5.4 3.2 1.3-6-4.6-4.1 6.1-.6z"/></svg>';
+}
+
+function renderCall(p){
+  const destsHtml = p.dests.map(d=>`
+    <button class="dest-card ${d.selected?'selected':''}" type="button">
+      <div class="dest-icon" style="background:${TYPE_COLOR[d.type]}22;color:${TYPE_COLOR[d.type]}">${iconSvg()}</div>
+      <div><div class="dest-name">${d.name}</div><div class="dest-meta">${d.meta}</div></div>
+    </button>`).join('');
+  return `
+    <div class="screen-body">
+      <div class="origin-line"><span class="pin"></span>현재 위치 · ${p.origin}</div>
+      <div class="call-title">어디로 가시나요?</div>
+      <div class="dest-grid">${destsHtml}</div>
+      <div class="spacer"></div>
+      <button class="cta" id="callBtn">지금 호출하기</button>
+    </div>`;
+}
+
+function renderMatching(p){
+  const r = 72, c = 2*Math.PI*r;
+  return `
+    <div class="screen-body">
+      <div class="origin-line"><span class="pin"></span>${p.dests.find(d=>d.selected).name} 방면</div>
+      <div class="match-wrap">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 168 168">
+            <circle class="ring-track" cx="84" cy="84" r="${r}"/>
+            <circle class="ring-progress" id="ringProgress" cx="84" cy="84" r="${r}"
+              stroke-dasharray="${c}" stroke-dashoffset="0"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-time" id="ringTime">0${Math.floor(p.windowMin)}:00</div>
+            <div class="ring-label">${p.windowLabel}</div>
+          </div>
+        </div>
+        <div class="avatars" id="avatars">
+          <div class="avatar shown" style="background:var(--accent)">나</div>
+          ${p.companion ? `<div class="avatar" id="companionAvatar" style="background:var(--route)">${p.companionInitial}</div>` : ''}
+        </div>
+        <div class="match-text">같은 방향으로 가는 승객을 찾고 있어요<br/>윈도우가 끝나면 무조건 배차됩니다</div>
+      </div>
+      <button class="cta secondary">호출 취소</button>
+    </div>`;
+}
+
+function renderMatched(p){
+  const pooled = p.trip.pooled;
+  return `
+    <div class="screen-body">
+      <div class="origin-line"><span class="pin"></span>배차 완료</div>
+      <div class="car-card">
+        <div class="car-badge">${p.vehicleNo.replace('용인DRT ','')}</div>
+        <div style="flex:1">
+          <div class="car-eta">${p.eta}분 후 도착</div>
+          <div class="car-sub">${p.vehicleNo}${p.lowFloor?' · 휠체어 탑승 가능':''}</div>
+        </div>
+      </div>
+      <span class="chip ${pooled?'':'solo'}">${pooled? (p.companionInitial+'님과 함께 이동합니다') : '이번엔 단독으로 배차됐어요'}</span>
+      <div class="route-line">
+        <div class="route-dot" style="background:var(--route)"></div>
+        <div class="route-track"></div>
+        <div class="route-dot" style="background:var(--critical)"></div>
+      </div>
+      <div class="savings-banner">
+        <div class="k">실제 시뮬레이션 근거</div>
+        <div class="v">즉시배차였다면 <span class="num">${p.real.baseWait}분</span> 대기 → 지금은 <span class="num">${p.real.matchWait}분</span></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="cta">실시간 위치 보기</button>
+    </div>`;
+}
+
+function renderArrived(p){
+  const t = p.trip;
+  return `
+    <div class="screen-body">
+      <div class="arrive-title" style="margin-top:8px">도착했습니다</div>
+      <div class="receipt">
+        <div class="receipt-row"><span class="k">호출 시각</span><span class="v">${t.calledAt}</span></div>
+        <div class="receipt-row"><span class="k">대기 시간</span><span class="v">${t.waitMin}분</span></div>
+        <div class="receipt-row"><span class="k">이동 시간</span><span class="v">${t.rideMin}분</span></div>
+        <div class="receipt-divider"></div>
+        <div class="receipt-row"><span class="k">합승 여부</span><span class="v">${t.pooled?'합승 (2인)':'단독 배차'}</span></div>
+        <div class="receipt-row"><span class="k">우회율</span><span class="v">${t.detour.toFixed(2)}x</span></div>
+      </div>
+      <div class="spacer"></div>
+      <div style="text-align:center;font-size:12px;color:var(--text-dim);margin-bottom:2px">오늘 이동은 어떠셨나요?</div>
+      <div class="stars">${starSvg()}${starSvg()}${starSvg()}${starSvg()}${starSvg()}</div>
+      <button class="cta" style="margin-top:8px">다시 호출하기</button>
+    </div>`;
+}
+
+function clearTimers(){
+  if(state.ringTimer){ clearInterval(state.ringTimer); state.ringTimer=null; }
+}
+
+function render(){
+  const p = PERSONAS[state.persona];
+  document.querySelectorAll('.p-tab').forEach(b=>b.classList.toggle('active', b.dataset.p===state.persona));
+  const screenEl = document.getElementById('screen');
+  clearTimers();
+
+  const now = new Date(2026,0,1,9,41);
+  const timeStr = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const statusbar = `<div class="statusbar"><span>${timeStr}</span><span>DRT</span></div>`;
+
+  let body = '';
+  if(STEPS[state.step]==='call') body = renderCall(p);
+  else if(STEPS[state.step]==='matching') body = renderMatching(p);
+  else if(STEPS[state.step]==='matched') body = renderMatched(p);
+  else body = renderArrived(p);
+
+  screenEl.innerHTML = statusbar + body;
+
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active', i===state.step));
+  document.getElementById('prevBtn').disabled = state.step===0;
+  document.getElementById('nextBtn').disabled = state.step===STEPS.length-1;
+
+  if(STEPS[state.step]==='call'){
+    document.getElementById('callBtn').addEventListener('click', ()=>{ state.step=1; render(); });
+    screenEl.querySelectorAll('.dest-card').forEach(card=>{
+      card.addEventListener('click', ()=>{
+        screenEl.querySelectorAll('.dest-card').forEach(c=>c.classList.remove('selected'));
+        card.classList.add('selected');
+      });
+    });
+  }
+  if(STEPS[state.step]==='matching'){
+    const totalSec = p.windowMin*60;
+    const r=72, c=2*Math.PI*r;
+    let elapsed=0;
+    const ring = document.getElementById('ringProgress');
+    const timeEl = document.getElementById('ringTime');
+    const companionAt = totalSec*0.4;
+    state.ringTimer = setInterval(()=>{
+      elapsed += 0.5;
+      const frac = Math.min(1, elapsed/totalSec);
+      ring.setAttribute('stroke-dashoffset', c*frac);
+      const remain = Math.max(0, totalSec-elapsed);
+      const m = Math.floor(remain/60), s = Math.floor(remain%60);
+      timeEl.textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+      if(p.companion && elapsed>=companionAt){
+        const av = document.getElementById('companionAvatar');
+        if(av) av.classList.add('shown');
+      }
+      if(elapsed>=totalSec){
+        clearTimers();
+        state.step=2; render();
+      }
+    }, 90);
+  }
+}
+
+document.getElementById('prevBtn').addEventListener('click', ()=>{ if(state.step>0){ state.step--; render(); } });
+document.getElementById('nextBtn').addEventListener('click', ()=>{ if(state.step<STEPS.length-1){ state.step++; render(); } });
+document.getElementById('autoBtn').addEventListener('click', ()=>{
+  if(state.autoTimer){ clearInterval(state.autoTimer); state.autoTimer=null; document.getElementById('autoBtn').textContent='자동 재생'; return; }
+  document.getElementById('autoBtn').textContent='자동 재생 중지';
+  state.step=0; render();
+  state.autoTimer = setInterval(()=>{
+    if(STEPS[state.step]==='matching') return; // 매칭 화면은 자체 타이머로 전환됨
+    if(state.step < STEPS.length-1){ state.step++; render(); }
+    else { clearInterval(state.autoTimer); state.autoTimer=null; document.getElementById('autoBtn').textContent='자동 재생'; }
+  }, 3200);
+});
+
+buildPersonaTabs();
+buildDots();
+render();
+</script>

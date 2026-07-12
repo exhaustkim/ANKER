@@ -1,0 +1,582 @@
+<meta charset="utf-8">
+<title>AI 거점형 합승매칭 — 가상 호출 콘솔</title>
+<style>
+  :root{
+    --ink:#182521;
+    --paper:#e7e9e2;
+    --paper-raised:#f3f4ee;
+    --line: rgba(24,37,33,0.16);
+    --line-strong: rgba(24,37,33,0.28);
+    --accent:#b5772a;
+    --accent-ink:#5c3d10;
+    --route:#3b6e63;
+    --route-soft: rgba(59,110,99,0.16);
+    --legacy:#5b6a76;
+    --legacy-soft: rgba(91,106,118,0.16);
+    --critical:#a83f28;
+    --text-dim: rgba(24,37,33,0.60);
+    --font-display: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', 'D2Coding', Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --ink:#e7e5d8;
+      --paper:#111815;
+      --paper-raised:#17211d;
+      --line: rgba(231,229,216,0.14);
+      --line-strong: rgba(231,229,216,0.26);
+      --accent:#d99a45;
+      --accent-ink:#2c1c08;
+      --route:#559d8b;
+      --route-soft: rgba(85,157,139,0.20);
+      --legacy:#8695a1;
+      --legacy-soft: rgba(134,149,161,0.18);
+      --critical:#dd6a4f;
+      --text-dim: rgba(231,229,216,0.62);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#e7e5d8; --paper:#111815; --paper-raised:#17211d;
+    --line: rgba(231,229,216,0.14); --line-strong: rgba(231,229,216,0.26);
+    --accent:#d99a45; --accent-ink:#2c1c08; --route:#559d8b; --route-soft: rgba(85,157,139,0.20);
+    --legacy:#8695a1; --legacy-soft: rgba(134,149,161,0.18); --critical:#dd6a4f;
+    --text-dim: rgba(231,229,216,0.62);
+  }
+  :root[data-theme="light"]{
+    --ink:#182521; --paper:#e7e9e2; --paper-raised:#f3f4ee;
+    --line: rgba(24,37,33,0.16); --line-strong: rgba(24,37,33,0.28);
+    --accent:#b5772a; --accent-ink:#5c3d10; --route:#3b6e63; --route-soft: rgba(59,110,99,0.16);
+    --legacy:#5b6a76; --legacy-soft: rgba(91,106,118,0.16); --critical:#a83f28;
+    --text-dim: rgba(24,37,33,0.60);
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; }
+  .page{
+    font-family: var(--font-display);
+    color: var(--ink);
+    background: var(--paper);
+    padding: 28px 20px 56px;
+    display:flex; flex-direction:column; gap:28px;
+    max-width: 980px; margin: 0 auto;
+  }
+  .eyebrow{
+    font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--text-dim); font-weight: 600;
+  }
+  h1{
+    font-size: clamp(24px, 4vw, 32px); margin: 4px 0 2px; font-weight: 800;
+    letter-spacing: -0.01em; text-wrap: balance;
+  }
+  .sub{ color: var(--text-dim); font-size: 14.5px; margin:0; }
+  .region-tabs{ display:flex; flex-wrap:wrap; gap:8px; }
+  .region-tab{
+    font-family: inherit; font-size: 13.5px; font-weight: 600; cursor:pointer;
+    border: 1px solid var(--line-strong); background: var(--paper-raised); color: var(--ink);
+    padding: 8px 14px; border-radius: 999px; transition: background .15s, color .15s, border-color .15s;
+  }
+  .region-tab:hover{ border-color: var(--accent); }
+  .region-tab.active{ background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .region-tab:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .persona-card{
+    background: var(--paper-raised); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; display:flex; gap: 14px; align-items:flex-start;
+  }
+  .persona-avatar{
+    flex: none; width: 42px; height:42px; border-radius: 50%;
+    background: var(--route-soft); color: var(--route); display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:15px; font-family: var(--font-mono);
+  }
+  .persona-text b{ font-weight:700; }
+  .persona-text p{ margin: 3px 0 0; font-size: 13.5px; color: var(--text-dim); line-height:1.5; }
+
+  .console{
+    background: var(--paper-raised); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px 18px 18px; display:flex; flex-direction:column; gap:14px;
+  }
+  .console-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .console-title{ font-size: 14px; font-weight:700; }
+  .controls{ display:flex; align-items:center; gap:10px; }
+  .clock{
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px;
+    background: var(--paper); border:1px solid var(--line); border-radius:8px; padding: 5px 10px;
+    min-width: 72px; text-align:center;
+  }
+  button.play{
+    font-family: inherit; font-weight:700; font-size:13.5px; cursor:pointer;
+    background: var(--ink); color: var(--paper); border:none; border-radius:9px; padding:9px 16px;
+  }
+  button.play:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.play:disabled{ opacity:0.5; cursor:default; }
+
+  .track-scroll{ overflow-x:auto; }
+  .track-inner{ min-width: 640px; }
+  .ruler{ position:relative; height: 22px; margin-left: 108px; }
+  .ruler span{
+    position:absolute; top:0; font-family: var(--font-mono); font-size:10.5px; color: var(--text-dim);
+    transform: translateX(-50%);
+  }
+  .arrivals{ position:relative; height: 30px; margin-left:108px; border-bottom: 1px dashed var(--line); }
+  .arrival-dot{
+    position:absolute; bottom:2px; width:9px; height:9px; border-radius:50%; transform: translate(-50%, 50%);
+    opacity:0; transition: opacity .25s, transform .25s;
+  }
+  .arrival-dot.shown{ opacity:1; transform: translate(-50%, 50%) scale(1.15); }
+
+  .lane{ display:flex; flex-direction:column; gap:5px; }
+  .lane-label{
+    display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; margin: 2px 0 1px;
+  }
+  .lane-label .dot{ width:9px; height:9px; border-radius:50%; }
+  .row{ display:flex; align-items:center; gap:0; }
+  .row-tag{
+    flex:none; width:100px; font-family: var(--font-mono); font-size:11px; color: var(--text-dim);
+    padding-right:8px; text-align:right;
+  }
+  .row-track{
+    position:relative; flex:1; height:30px; background: var(--paper); border:1px solid var(--line); border-radius:7px;
+  }
+  .block{
+    position:absolute; top:3px; height:24px; border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-mono); font-size:10.5px; font-weight:700; color: var(--paper);
+    opacity:0; transform: scaleX(0.4); transform-origin:left; transition: opacity .3s, transform .3s;
+  }
+  .block.shown{ opacity:1; transform: scaleX(1); }
+  .wait-seg{
+    position:absolute; top:11px; height:8px; border-radius:4px; background: repeating-linear-gradient(
+      45deg, var(--critical) 0 4px, transparent 4px 8px
+    ); opacity:0; transition: opacity .3s;
+  }
+  .wait-seg.shown{ opacity:0.55; }
+
+  .stat-rail{ display:flex; gap:10px; flex-wrap:wrap; margin-left:108px; }
+  .stat-chip{
+    background: var(--paper); border:1px solid var(--line); border-radius:9px; padding:8px 12px; min-width:112px;
+  }
+  .stat-chip .k{ font-size:10.5px; color: var(--text-dim); text-transform:uppercase; letter-spacing:.06em; }
+  .stat-chip .v{ font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size:17px; font-weight:700; margin-top:2px; }
+  .stat-chip.route .v{ color: var(--route); }
+  .stat-chip.legacy .v{ color: var(--legacy); }
+
+  .caption{ font-size:12px; color: var(--text-dim); margin-left:108px; }
+
+  .results{
+    background: var(--paper-raised); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+  }
+  .results h2{ font-size:15px; margin:0 0 4px; }
+  .results .note{ font-size:12.5px; color: var(--text-dim); margin: 0 0 14px; }
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color: var(--text-dim); font-weight:600;
+      padding: 6px 8px; border-bottom:1px solid var(--line-strong); }
+  td{ padding: 9px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  td.num{ font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align:right; }
+  tr.current td{ background: var(--route-soft); }
+  .compare-bar{ display:flex; height:8px; border-radius:4px; overflow:hidden; width:120px; }
+  .compare-bar .b{ background: var(--legacy); }
+  .compare-bar .m{ background: var(--route); }
+
+  footer.foot{ font-size:11.5px; color: var(--text-dim); text-align:center; line-height:1.6; }
+
+  @media (max-width: 640px){
+    .row-tag{ width:64px; font-size:10px; }
+    .ruler,.arrivals,.stat-rail,.caption{ margin-left:72px; }
+  }
+</style>
+
+<div class="page">
+  <div>
+    <div class="eyebrow">경진대회 시연 데모 · 용인시 처인구 DRT 우선순위 후보지</div>
+    <h1>가상 호출 콘솔 — AI 거점형 합승매칭</h1>
+    <p class="sub">같은 방향 호출을 매칭 윈도우 동안 모았다가 합승 배차하는 알고리즘을, 실제 5개 후보지 데이터로 재현한 예시 시나리오입니다.</p>
+  </div>
+
+  <div class="region-tabs" id="regionTabs" role="tablist"></div>
+
+  <div class="persona-card">
+    <div class="persona-avatar" id="personaAvatar">A</div>
+    <div class="persona-text">
+      <b id="personaName">-</b>
+      <p id="personaBlurb">-</p>
+    </div>
+  </div>
+
+  <div class="console">
+    <div class="console-head">
+      <div class="console-title">호출 발생 → 배차 시뮬레이션 (예시 시나리오, 60분 압축 재현)</div>
+      <div class="controls">
+        <div class="clock" id="clock">00:00</div>
+        <button class="play" id="playBtn">가상 호출 시작</button>
+      </div>
+    </div>
+
+    <div class="track-scroll">
+      <div class="track-inner">
+        <div class="ruler" id="ruler"></div>
+        <div class="arrivals" id="arrivals"></div>
+
+        <div class="lane">
+          <div class="lane-label"><span class="dot" style="background:var(--legacy)"></span>기존 방식 · 즉시 단독배차</div>
+          <div class="row"><div class="row-tag">차량 1</div><div class="row-track" id="legacy-0"></div></div>
+          <div class="row"><div class="row-tag">차량 2</div><div class="row-track" id="legacy-1"></div></div>
+        </div>
+
+        <div class="lane">
+          <div class="lane-label"><span class="dot" style="background:var(--route)"></span>AI 거점형 합승매칭</div>
+          <div class="row"><div class="row-tag">차량 1</div><div class="row-track" id="match-0"></div></div>
+          <div class="row"><div class="row-tag">차량 2</div><div class="row-track" id="match-1"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-rail">
+      <div class="stat-chip legacy"><div class="k">즉시배차 평균대기</div><div class="v" id="statLegacyWait">0.0분</div></div>
+      <div class="stat-chip route"><div class="k">매칭배차 평균대기</div><div class="v" id="statMatchWait">0.0분</div></div>
+      <div class="stat-chip route"><div class="k">합승 성사</div><div class="v" id="statPooled">0건</div></div>
+    </div>
+    <div class="caption">점선 = 대기시간 · 색상 블록 = 실제 이동(우회 포함) · 블록의 "×N" = 합승 인원</div>
+  </div>
+
+  <div class="results">
+    <h2>실제 시뮬레이션 결과 (5개 지역, 정량 검증)</h2>
+    <p class="note">위 콘솔은 시연용 예시 시나리오입니다. 아래 수치는 <code>drt_matching_sim.py</code>로 지역별 고령·장애인구 기반 가상 호출을 생성해 산출한 실측 결과입니다.</p>
+    <div style="overflow-x:auto">
+      <table id="resultsTable">
+        <thead>
+          <tr><th>지역</th><th style="text-align:right">일일 요청</th><th>평균대기 (즉시→매칭)</th><th style="text-align:right">가동률(즉시→매칭)</th><th style="text-align:right">합승성사율</th></tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer class="foot">
+    데이터 출처: 용인시 읍면동 인구·고령인구(2026.6), 용인시 읍면동 장애인거주분포(2021), 5개지역 거점데이터(공공데이터포털)<br/>
+    가정: 매칭 윈도우는 거점 유형별 차등(병원 5분·행정복지센터 15분 등), 우회 페널티 합승 1인당 +15%, 차량 2대 기준
+  </footer>
+</div>
+
+<script>
+const TYPE_META = {
+  "대형병원":            { color:"var(--critical)", window:5,  label:"대형병원" },
+  "행정복지센터+보건지소": { color:"var(--legacy)",   window:10, label:"보건지소" },
+  "행정복지센터":         { color:"var(--legacy)",   window:15, label:"행정복지센터" },
+  "행정중심지":           { color:"var(--legacy)",   window:15, label:"행정중심지" },
+  "경로당":              { color:"var(--accent)",   window:10, label:"경로당" },
+  "관광지":              { color:"var(--route)",    window:15, label:"관광지" },
+  "관광지(로컬푸드)":     { color:"var(--route)",    window:15, label:"로컬푸드거리" },
+  "관광지+전통시장":      { color:"var(--route)",    window:15, label:"전통시장" },
+  "버스터미널":           { color:"var(--legacy)",   window:5,  label:"버스터미널" },
+};
+
+const REGIONS = {
+  "백암면": {
+    persona: { initial:"기", name:"정기진 (78) · 통원형 이용자", blurb:"만성 신장질환으로 주 3회 명주병원 투석 통원. 예약 시간 준수가 중요해 병원행은 5분 매칭 윈도우만 적용됩니다." },
+    events: [
+      {t:0, dest:"백암보건지소", type:"행정복지센터+보건지소"},
+      {t:3, dest:"백암보건지소", type:"행정복지센터+보건지소"},
+      {t:6, dest:"백암터미널", type:"버스터미널"},
+      {t:15, dest:"백암4리경로당", type:"경로당"},
+      {t:18, dest:"백암4리경로당", type:"경로당"},
+      {t:25, dest:"백암순대거리", type:"관광지(로컬푸드)"},
+      {t:34, dest:"백암보건지소", type:"행정복지센터+보건지소"},
+      {t:40, dest:"백암터미널", type:"버스터미널"},
+    ],
+    real: {req:79, baseWait:51.6, matchWait:17.7, baseUtil:78.5, matchUtil:66.0, pooled:18.8},
+  },
+  "원삼면": {
+    persona: { initial:"말", name:"이말순 (71) · 커뮤니티형 이용자", blurb:"무릎 관절염으로 도보 30분 거리의 경로당 방문이 어려움. 시간에 민감하지 않아 합승 매칭에 오히려 적합합니다." },
+    events: [
+      {t:0, dest:"원삼보건지소", type:"행정복지센터+보건지소"},
+      {t:5, dest:"독성리경로당", type:"경로당"},
+      {t:9, dest:"독성리경로당", type:"경로당"},
+      {t:20, dest:"용인농촌테마파크", type:"관광지"},
+      {t:28, dest:"원삼보건지소", type:"행정복지센터+보건지소"},
+      {t:37, dest:"독성리경로당", type:"경로당"},
+      {t:48, dest:"용인농촌테마파크", type:"관광지"},
+    ],
+    real: {req:66, baseWait:5.1, matchWait:2.2, baseUtil:53.9, matchUtil:49.2, pooled:10.3},
+  },
+  "양지읍": {
+    persona: { initial:"도", name:"박도현 (45) · 이동약자형 이용자", blurb:"지체장애 3급, 전동휠체어 사용. 행정복지센터 민원·재활치료 목적 이동이 잦아 정시성보다 접근성이 중요합니다." },
+    events: [
+      {t:0, dest:"양지행정복지센터", type:"행정복지센터+보건지소"},
+      {t:2, dest:"양지행정복지센터", type:"행정복지센터+보건지소"},
+      {t:10, dest:"양지파인리조트", type:"관광지"},
+      {t:16, dest:"양지행정복지센터", type:"행정복지센터+보건지소"},
+      {t:24, dest:"양지파인리조트", type:"관광지"},
+      {t:30, dest:"양지행정복지센터", type:"행정복지센터+보건지소"},
+      {t:38, dest:"양지파인리조트", type:"관광지"},
+      {t:44, dest:"양지행정복지센터", type:"행정복지센터+보건지소"},
+    ],
+    real: {req:90, baseWait:4.1, matchWait:0.9, baseUtil:58.7, matchUtil:45.5, pooled:30.9},
+  },
+  "동부동": {
+    persona: { initial:"동", name:"동부동 생활권 이용자", blurb:"용인중앙시장·경로당 등 생활 밀착 거점 이동이 중심. 행정복지센터·전통시장은 15분 매칭 윈도우로 합승을 유도합니다." },
+    events: [
+      {t:0, dest:"동부동행정복지센터", type:"행정복지센터"},
+      {t:6, dest:"용인중앙시장", type:"관광지+전통시장"},
+      {t:9, dest:"용인중앙시장", type:"관광지+전통시장"},
+      {t:17, dest:"자이아파트경로당", type:"경로당"},
+      {t:26, dest:"용인중앙시장", type:"관광지+전통시장"},
+      {t:35, dest:"동부동행정복지센터", type:"행정복지센터"},
+      {t:41, dest:"자이아파트경로당", type:"경로당"},
+    ],
+    real: {req:80, baseWait:0.3, matchWait:0.1, baseUtil:18.4, matchUtil:15.4, pooled:19.7},
+  },
+  "중앙동": {
+    persona: { initial:"중", name:"중앙동 생활권 이용자", blurb:"처인구 유일 응급실(명주병원) 소재지. 병원행은 5분 윈도우로 우회를 최소화하고, 나머지 거점은 여유 있게 합승을 유도합니다." },
+    events: [
+      {t:0, dest:"명주병원", type:"대형병원"},
+      {t:3, dest:"명주병원", type:"대형병원"},
+      {t:6, dest:"처인구청", type:"행정중심지"},
+      {t:9, dest:"처인구청", type:"행정중심지"},
+      {t:14, dest:"용인중앙시장", type:"관광지+전통시장"},
+      {t:17, dest:"용인중앙시장", type:"관광지+전통시장"},
+      {t:22, dest:"김량장경로당", type:"경로당"},
+      {t:25, dest:"명주병원", type:"대형병원"},
+      {t:30, dest:"김량장경로당", type:"경로당"},
+      {t:40, dest:"처인구청", type:"행정중심지"},
+    ],
+    real: {req:130, baseWait:0.1, matchWait:0.1, baseUtil:16.1, matchUtil:12.8, pooled:29.9},
+  },
+};
+
+const TRIP_BASE = 12;
+const DETOUR_PER_RIDER = 0.15;
+const SIM_MINUTES = 60;
+const PLAY_MS = 24000;
+
+function computeBaseline(events){
+  const vehicles=[0,0];
+  const blocks=[];
+  events.forEach(e=>{
+    const vIdx = vehicles[0]<=vehicles[1] ? 0 : 1;
+    const start = Math.max(e.t, vehicles[vIdx]);
+    const wait = start - e.t;
+    const dur = TRIP_BASE;
+    vehicles[vIdx] = start + dur;
+    blocks.push({vehicle:vIdx, arrival:e.t, start, dur, wait, count:1, type:e.type, dest:e.dest});
+  });
+  return blocks;
+}
+
+// drt_matching_sim.py의 simulate_matching()과 동일한 디스패치 규칙을 그대로 옮김:
+// 대기 그룹은 "윈도우 만료를 감지한 다음 도착 이벤트가 들어오는 시점"에 비로소 정리되고,
+// 그 출발시각은 max(그룹개설시각, 차량이 비는 시각)이다 — 차량이 이미 비어 있다면
+// 굳이 윈도우 전체를 채우지 않고도 그 자리에서 출발한다(무조건 대기 아님).
+function computeMatching(events){
+  const vehicles = [0,0];
+  const pending = {};
+  const blocks = [];
+
+  function dispatchGroup(dest, members, openAt){
+    const vIdx = vehicles[0]<=vehicles[1] ? 0 : 1;
+    const start = Math.max(openAt, vehicles[vIdx]);
+    const baseTt = TRIP_BASE;
+    const dur = baseTt * (1 + DETOUR_PER_RIDER * (members.length-1));
+    vehicles[vIdx] = start + dur;
+    blocks.push({
+      vehicle:vIdx, arrival:members[0].t, start, dur,
+      count: members.length, type:members[0].type, dest,
+      members: members.map(m=>({arrival:m.t, wait: Math.max(0, (start-m.t) + (dur-baseTt)/2)})),
+    });
+  }
+
+  const sorted = [...events].sort((a,b)=>a.t-b.t);
+  sorted.forEach(e=>{
+    Object.keys(pending).forEach(dest=>{
+      const g = pending[dest];
+      if(e.t - g.openAt >= TYPE_META[g.members[0].type].window){
+        dispatchGroup(dest, g.members, g.openAt);
+        delete pending[dest];
+      }
+    });
+    if(!pending[e.dest]) pending[e.dest] = { openAt: e.t, members: [] };
+    pending[e.dest].members.push(e);
+    if(pending[e.dest].members.length >= 6){
+      dispatchGroup(e.dest, pending[e.dest].members, pending[e.dest].openAt);
+      delete pending[e.dest];
+    }
+  });
+  Object.keys(pending).forEach(dest=>{
+    dispatchGroup(dest, pending[dest].members, pending[dest].openAt);
+  });
+  return blocks;
+}
+
+let state = { region:null, blocks:null, timer:null, playing:false };
+
+function fmtClock(min){
+  const h = 8 + Math.floor(min/60);
+  const m = Math.floor(min%60);
+  return String(h).padStart(2,'0')+":"+String(m).padStart(2,'0');
+}
+
+function buildRegionUI(){
+  const tabsEl = document.getElementById('regionTabs');
+  tabsEl.innerHTML='';
+  Object.keys(REGIONS).forEach(name=>{
+    const b = document.createElement('button');
+    b.className='region-tab'; b.type='button'; b.textContent=name; b.dataset.region=name;
+    b.addEventListener('click', ()=>selectRegion(name));
+    tabsEl.appendChild(b);
+  });
+}
+
+function drawRuler(){
+  const ruler = document.getElementById('ruler');
+  const arrivals = document.getElementById('arrivals');
+  ruler.innerHTML=''; arrivals.innerHTML='';
+  for(let m=0;m<=SIM_MINUTES;m+=10){
+    const s=document.createElement('span');
+    s.style.left = (m/SIM_MINUTES*100)+'%';
+    s.textContent = fmtClock(m);
+    ruler.appendChild(s);
+  }
+}
+
+function selectRegion(name){
+  state.region = name;
+  document.querySelectorAll('.region-tab').forEach(b=>b.classList.toggle('active', b.dataset.region===name));
+  const r = REGIONS[name];
+  document.getElementById('personaAvatar').textContent = r.persona.initial;
+  document.getElementById('personaName').textContent = r.persona.name;
+  document.getElementById('personaBlurb').textContent = r.persona.blurb;
+
+  state.baseline = computeBaseline(r.events);
+  state.matching = computeMatching(r.events);
+  state.events = r.events;
+
+  renderResultsTable(name);
+  resetConsole();
+}
+
+function el(tag, cls){ const e=document.createElement('div'); if(cls) e.className=cls; return e; }
+
+function resetConsole(){
+  stopPlayback();
+  ['legacy-0','legacy-1','match-0','match-1'].forEach(id=>{ document.getElementById(id).innerHTML=''; });
+  document.getElementById('arrivals').querySelectorAll('.arrival-dot').forEach(d=>d.remove());
+  document.getElementById('clock').textContent = fmtClock(0);
+  document.getElementById('statLegacyWait').textContent = '0.0분';
+  document.getElementById('statMatchWait').textContent = '0.0분';
+  document.getElementById('statPooled').textContent = '0건';
+
+  const arrivals = document.getElementById('arrivals');
+  state.events.forEach((e,i)=>{
+    const d = el('div','arrival-dot');
+    d.style.left = (e.t/SIM_MINUTES*100)+'%';
+    d.style.background = TYPE_META[e.type].color;
+    d.dataset.t = e.t;
+    d.id = 'arr-'+i;
+    arrivals.appendChild(d);
+  });
+
+  ['legacy','match'].forEach(lane=>{
+    const blocks = lane==='legacy' ? state.baseline : state.matching;
+    blocks.forEach((b,i)=>{
+      const track = document.getElementById(lane+'-'+b.vehicle);
+      if(b.wait>0){
+        const w = el('div','wait-seg');
+        w.style.left = (b.arrival/SIM_MINUTES*100)+'%';
+        w.style.width = (b.wait/SIM_MINUTES*100)+'%';
+        w.dataset.t = b.start;
+        w.id = lane+'-wait-'+i;
+        track.appendChild(w);
+      }
+      const block = el('div','block');
+      block.style.left = (b.start/SIM_MINUTES*100)+'%';
+      block.style.width = Math.max(1.2,(b.dur/SIM_MINUTES*100))+'%';
+      block.style.background = TYPE_META[b.type].color;
+      block.textContent = b.count>1 ? ('×'+b.count) : '';
+      block.title = TYPE_META[b.type].label + (b.count>1 ? ' 합승 '+b.count+'명' : '');
+      block.dataset.t = b.start;
+      block.id = lane+'-block-'+i;
+      track.appendChild(block);
+    });
+  });
+
+  document.getElementById('playBtn').disabled=false;
+  document.getElementById('playBtn').textContent = '가상 호출 시작';
+}
+
+function stopPlayback(){
+  if(state.timer){ clearInterval(state.timer); state.timer=null; }
+  state.playing=false;
+}
+
+function playConsole(){
+  resetConsole();
+  document.getElementById('playBtn').disabled=true;
+  document.getElementById('playBtn').textContent = '재생 중...';
+  state.playing=true;
+  const startedAt = Date.now();
+  state.timer = setInterval(()=>{
+    const elapsed = Date.now()-startedAt;
+    const simMin = Math.min(SIM_MINUTES, elapsed/PLAY_MS*SIM_MINUTES);
+    document.getElementById('clock').textContent = fmtClock(simMin);
+
+    document.querySelectorAll('.arrival-dot').forEach(d=>{
+      if(+d.dataset.t <= simMin) d.classList.add('shown');
+    });
+    ['legacy','match'].forEach(lane=>{
+      document.querySelectorAll('#'+'legacy-0, #legacy-1, #match-0, #match-1');
+    });
+    document.querySelectorAll('.wait-seg').forEach(d=>{ if(+d.dataset.t<=simMin) d.classList.add('shown'); });
+    document.querySelectorAll('.block').forEach(d=>{ if(+d.dataset.t<=simMin) d.classList.add('shown'); });
+
+    updateLiveStats(simMin);
+
+    if(simMin>=SIM_MINUTES){
+      stopPlayback();
+      document.getElementById('playBtn').disabled=false;
+      document.getElementById('playBtn').textContent = '다시 재생';
+    }
+  }, 80);
+}
+
+function updateLiveStats(simMin){
+  const legacyDone = state.baseline.filter(b=>b.start<=simMin);
+  const matchDone = state.matching.filter(b=>b.start<=simMin);
+  const lWait = legacyDone.length ? legacyDone.reduce((s,b)=>s+b.wait,0)/legacyDone.length : 0;
+  const mMembers = matchDone.flatMap(b=>b.members);
+  const mWait = mMembers.length ? mMembers.reduce((s,m)=>s+m.wait,0)/mMembers.length : 0;
+  const pooled = matchDone.filter(b=>b.count>1).length;
+  document.getElementById('statLegacyWait').textContent = lWait.toFixed(1)+'분';
+  document.getElementById('statMatchWait').textContent = mWait.toFixed(1)+'분';
+  document.getElementById('statPooled').textContent = pooled+'건';
+}
+
+function renderResultsTable(current){
+  const body = document.getElementById('resultsBody');
+  body.innerHTML='';
+  Object.entries(REGIONS).forEach(([name,r])=>{
+    const tr=document.createElement('tr');
+    if(name===current) tr.className='current';
+    const waitMax = 55;
+    tr.innerHTML = `
+      <td>${name}</td>
+      <td class="num">${r.real.req}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="num" style="font-family:var(--font-mono)">${r.real.baseWait.toFixed(1)}→${r.real.matchWait.toFixed(1)}분</span>
+          <div class="compare-bar" title="즉시배차 vs 매칭배차 평균대기">
+            <div class="b" style="width:${Math.min(100,r.real.baseWait/waitMax*100)}%"></div>
+            <div class="m" style="width:${Math.min(100,r.real.matchWait/waitMax*100)}%"></div>
+          </div>
+        </div>
+      </td>
+      <td class="num">${r.real.baseUtil.toFixed(1)}→${r.real.matchUtil.toFixed(1)}%</td>
+      <td class="num">${r.real.pooled.toFixed(1)}%</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+document.getElementById('playBtn').addEventListener('click', playConsole);
+
+buildRegionUI();
+drawRuler();
+selectRegion('백암면');
+</script>
